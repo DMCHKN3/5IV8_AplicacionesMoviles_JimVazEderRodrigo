@@ -1,23 +1,46 @@
 import React, { useState } from 'react';
-import {
-  SafeAreaView,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Image,
-  StyleSheet,
-  Alert,
-  Share,
-} from 'react-native';
+import {SafeAreaView,View,Text,TextInput,TouchableOpacity,Image,StyleSheet,Alert,Share,StatusBar} from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
+import AbrirCam from './funciones/abrirCam';
+import QRScanner from './funciones/usarQR';
 
 export default function App() {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [imageUri, setImageUri] = useState(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [mostrarCamara, setMostrarCamara] = useState(false);
+  const [mostrarQRScanner, setMostrarQRScanner] = useState(false);
+
+  if (mostrarCamara) {
+    return (
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.container}>
+          <StatusBar />
+          <AbrirCam 
+            onClose={() => setMostrarCamara(false)} 
+            onPhotoTaken={(photoUri) => {
+              setImageUri(photoUri);
+              setMostrarCamara(false);
+            }}
+          />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    );
+  }
+
+  if (mostrarQRScanner) {
+    return (
+      <SafeAreaProvider>
+        <View style={{ flex: 1 }}>
+          <StatusBar />
+          <QRScanner onClose={() => setMostrarQRScanner(false)} />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
 
   const validarLogin = () => {
     const validUser = 'admin';
@@ -44,6 +67,14 @@ export default function App() {
     if (!result.canceled) {
       setImageUri(result.assets[0].uri);
     }
+  };
+
+  const abrirCamara = () => {
+    setMostrarCamara(true);
+  };
+
+  const abrirQRScanner = () => {
+    setMostrarQRScanner(true);
   };
 
   const compartir = async () => {
@@ -101,7 +132,18 @@ export default function App() {
       ) : (
         <View style={styles.box}>
           <Text style={styles.title}>Bienvenido {user}</Text>
-          <TouchableOpacity onPress={cambiarImagen} activeOpacity={0.8}>
+          <TouchableOpacity onPress={() => {
+            Alert.alert(
+              'Cambiar foto de perfil',
+              'Elige una opción',
+              [
+                { text: 'Abrir cámara', onPress: abrirCamara },
+                { text: 'Elegir de galería', onPress: cambiarImagen },
+                { text: 'Escanear QR', onPress: abrirQRScanner },
+                { text: 'Cancelar', style: 'cancel' }
+              ]
+            );
+          }} activeOpacity={0.8}>
             {imageUri ? (
               <Image source={{ uri: imageUri }} style={styles.image} />
             ) : (
